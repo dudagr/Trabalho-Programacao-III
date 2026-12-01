@@ -6,6 +6,7 @@ URL = "http://127.0.0.1:8000/livros/"
 def main(page: ft.Page):
     page.title = "Acervo - Livros"
     page.padding = 20
+    page.scroll = ft.ScrollMode.AUTO
 
     campo_busca = ft.TextField(
         label = "Pesquisar no acervo (Título)",
@@ -28,7 +29,7 @@ def main(page: ft.Page):
         page.update()
 
         try:
-            resp = requests.get(URL, params={"q": termo}, timeout=10)
+            resp = requests.get(URL, params={"busca": termo}, timeout=10)
             resp.raise_for_status()
             data = resp.json()
         except Exception as ex:
@@ -52,6 +53,116 @@ def main(page: ft.Page):
                 resultado_area.controls.append(criar_card(livro))
 
         page.update()
+
+
+    def abrir_formulario(livro=None):
+        editando = livro is not None
+        livro = livro or {}
+
+        campo_titulo = ft.TextField(label="Título", value=livro.get("titulo", ""))
+        campo_autor = ft.TextField(label="Autor", value=livro.get("autor", ""))
+        campo_editora = ft.TextField(label="Editora", value=livro.get("editora", ""))
+        campo_ano = ft.TextField(
+            label="Ano de publicação",
+            value=str(livro.get("ano de publicação", "") or ""),
+            keyboard_type=ft.KeyboardType.NUMBER,
+        )
+        campo_genero = ft.TextField(label="Gênero", value=livro.get("gênero", ""))
+        campo_paginas = ft.TextField(
+            label="Páginas",
+            value=str(livro.get("paginas", "") or ""),
+            keyboard_type=ft.KeyboardType.NUMBER,
+        )
+        campo_isbn = ft.TextField(label="ISBN", value=livro.get("isbn", ""))
+        campo_disponivel = ft.Checkbox(
+            label="Disponível",
+            value=bool(livro.get("disponível", True)),
+        )
+        erro_text = ft.Text("", color="red", size=12)
+
+        def salvar(e):
+            titulo = campo_titulo.value.strip()
+            autor = campo_autor.value.strip()
+
+            if not titulo or not autor:
+                erro_text.value = "Título e autor são obrigatórios."
+                page.update()
+                return
+
+            try:
+                ano = int(campo_ano.value) if campo_ano.value.strip() else None
+                paginas = int(campo_paginas.value) if campo_paginas.value.strip() else None
+            except ValueError:
+                erro_text.value = "Ano e páginas devem ser números inteiros."
+                page.update()
+                return
+
+            payload = {
+                "titulo": titulo,
+                "autor": autor,
+                "editora": campo_editora.value.strip(),
+                "ano_publicacao": ano,
+                "genero": campo_genero.value.strip(),
+                "paginas": paginas,
+                "isbn": campo_isbn.value.strip(),
+                "disponivel": campo_disponivel.value,
+            }
+
+            try:
+                if editando:
+                    resp = requests.put(f"{URL}{livro.get('id')}/", json=payload, timeout=10)
+                else:
+                    resp = requests.post(URL, json=payload, timeout=10)
+                if not resp.ok:
+                    erro_text.value = f"Erro {resp.status_code}: {resp.text[:300]}"
+                    page.update()
+                    return
+            except Exception as ex:
+                erro_text.value = f"Erro ao salvar: {ex}"
+                page.update()
+                return
+
+            page.pop_dialog()
+
+            if not campo_busca.value.strip():
+                campo_busca.value = titulo
+            buscar(None)
+
+        modal_formulario = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Editar livro" if editando else "Cadastrar livro"),
+            content=ft.Column(
+                controls=[
+                    campo_titulo,
+                    campo_autor,
+                    campo_editora,
+                    campo_ano,
+                    campo_genero,
+                    campo_paginas,
+                    campo_isbn,
+                    campo_disponivel,
+                    erro_text,
+                ],
+                tight=True,
+                scroll=ft.ScrollMode.AUTO,
+                width=400,
+                height=450,
+            ),
+            actions=[
+                ft.TextButton("Cancelar", on_click=lambda e: page.pop_dialog()),
+                ft.Button("Salvar", on_click=salvar),
+            ],
+        )
+        page.show_dialog(modal_formulario)
+
+
+    def cadastrar(e=None):
+        abrir_formulario()
+
+
+    def editar(livro):
+        abrir_formulario(livro)
+
 
     resultado_area = ft.Column(spacing=8)
 
@@ -94,17 +205,33 @@ def main(page: ft.Page):
                             ],
                             spacing=16,
                         ),
+                        ft.Row(
+                            [
+                                ft.Button(
+                                    "Editar",
+                                    on_click=lambda e, l=livro: editar(l),
+                                ),
+                                ft.Button(
+                                    "Excluir",
+                                    on_click=lambda e, l=livro: excluir(l),
+                                    bgcolor=ft.Colors.RED_400,
+                                    color=ft.Colors.WHITE,
+                                ),
+                            ],
+                            spacing=8,
+                        )
                     ],
                     spacing=4,
                 ),
             )
         )
     
+    botao_cadastrar = ft.Button("Cadastrar Livro" ,on_click=cadastrar)
     campo_busca.on_submit = buscar
     botao_buscar = ft.Button("Pesquisar", on_click=buscar)
 
     page.add(
-        ft.Row([campo_busca, botao_buscar]),
+        ft.Row([campo_busca, botao_buscar, botao_cadastrar]),
         ft.Divider(),
         resultado_area,
     )
