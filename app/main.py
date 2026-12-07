@@ -97,7 +97,7 @@ def main(page: ft.Page):
                 page.update()
                 return
 
-            payload = {
+            dados = {
                 "titulo": titulo,
                 "autor": autor,
                 "editora": campo_editora.value.strip(),
@@ -110,9 +110,9 @@ def main(page: ft.Page):
 
             try:
                 if editando:
-                    resp = requests.put(f"{URL}{livro.get('id')}/", json=payload, timeout=10)
+                    resp = requests.put(f"{URL}{livro.get('id')}/", json=dados, timeout=10)
                 else:
-                    resp = requests.post(URL, json=payload, timeout=10)
+                    resp = requests.post(URL, json=dados, timeout=10)
                 if not resp.ok:
                     erro_text.value = f"Erro {resp.status_code}: {resp.text[:300]}"
                     page.update()
@@ -162,6 +162,44 @@ def main(page: ft.Page):
 
     def editar(livro):
         abrir_formulario(livro)
+
+    def excluir(livro):
+        erro_text = ft.Text("", color="red", size=12)
+ 
+        def confirmar(e):
+            try:
+                resp = requests.delete(f"{URL}{livro.get('id')}/", timeout=10)
+                resp.raise_for_status()
+                page.pop_dialog()
+                buscar(None)
+            except Exception as ex:
+                erro_text.value = f"Erro ao excluir: {ex}"
+                page.update()
+ 
+        modal_exclusao = ft.AlertDialog(
+            modal=True,
+            title=ft.Text("Excluir livro"),
+            content=ft.Column(
+                controls=[
+                    ft.Text(
+                        f"Tem certeza que deseja excluir "
+                        f"\"{livro.get('titulo', 'Sem título')}\"?"
+                    ),
+                    erro_text,
+                ],
+                tight=True,
+            ),
+            actions=[
+                ft.TextButton("Cancelar", on_click=lambda e: page.pop_dialog()),
+                ft.Button(
+                    "Excluir",
+                    on_click=confirmar,
+                    bgcolor=ft.Colors.RED_400,
+                    color=ft.Colors.WHITE,
+                ),
+            ],
+        )
+        page.show_dialog(modal_exclusao)
 
 
     resultado_area = ft.Column(spacing=8)
