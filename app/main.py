@@ -73,21 +73,23 @@ def main(page: ft.Page):
         editando = livro is not None
         livro = livro or {}
 
-        campo_titulo = ft.TextField(label="Título", value=livro.get("titulo", ""))
-        campo_autor = ft.TextField(label="Autor", value=livro.get("autor", ""))
-        campo_editora = ft.TextField(label="Editora", value=livro.get("editora", ""))
+        campo_titulo = ft.TextField(label="Título", value=livro.get("titulo", ""), dense=True)
+        campo_autor = ft.TextField(label="Autor", value=livro.get("autor", ""), dense=True)
+        campo_editora = ft.TextField(label="Editora", value=livro.get("editora", ""), dense=True)
+        campo_genero = ft.TextField(label="Gênero", value=livro.get("gênero", ""), dense=True)
         campo_ano = ft.TextField(
             label="Ano de publicação",
             value=str(livro.get("ano de publicação", "") or ""),
             keyboard_type=ft.KeyboardType.NUMBER,
+            dense=True,
         )
-        campo_genero = ft.TextField(label="Gênero", value=livro.get("gênero", ""))
         campo_paginas = ft.TextField(
             label="Páginas",
             value=str(livro.get("paginas", "") or ""),
             keyboard_type=ft.KeyboardType.NUMBER,
+            dense=True,
         )
-        campo_isbn = ft.TextField(label="ISBN", value=livro.get("isbn", ""))
+        campo_isbn = ft.TextField(label="ISBN", value=livro.get("isbn", ""), dense=True)
         campo_disponivel = ft.Checkbox(
             label="Disponível",
             value=bool(livro.get("disponível", True)),
@@ -127,8 +129,12 @@ def main(page: ft.Page):
                     resp = requests.put(f"{URL}{livro.get('id')}/", json=dados, timeout=10)
                 else:
                     resp = requests.post(URL, json=dados, timeout=10)
+                if resp.status_code == 400:
+                    erro_text.value = resp.json().get("erro", "Dados inválidos.")
+                    page.update()
+                    return
                 if not resp.ok:
-                    erro_text.value = f"Erro {resp.status_code}: {resp.text[:300]}"
+                    erro_text.value = f"Erro {resp.status_code}"
                     page.update()
                     return
             except requests.exceptions.ConnectionError:
@@ -165,10 +171,9 @@ def main(page: ft.Page):
                     campo_disponivel,
                     erro_text,
                 ],
+                spacing=8,
                 tight=True,
-                scroll=ft.ScrollMode.AUTO,
-                width=400,
-                height=450,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
             actions=[
                 ft.TextButton("Cancelar", on_click=lambda e: page.pop_dialog()),

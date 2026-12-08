@@ -53,25 +53,25 @@ def validar_livro(request, livro_atual=None):
         paginas = int(paginas)
     except (TypeError, ValueError):
         return None, JsonResponse(
-            {"erro": "ano_publicacao e paginas devem ser números"}, status=400
+            {"erro": "Ano de publicação e páginas devem ser números"}, status=400
         )
 
     if ano_publicacao <= 0 or paginas <= 0:
         return None, JsonResponse(
-            {"erro": "ano_publicacao e paginas devem ser maiores que zero"},
+            {"erro": "Ano de publicação e páginas devem ser maiores que zero"},
             status=400,
         )
         
     if len(str(isbn)) > 13:
         return None, JsonResponse(
-            {"erro": "isbn deve ter no máximo 13 caracteres"}, status=400
+            {"erro": "ISBN deve ter no máximo 13 caracteres"}, status=400
         )
 
     duplicados = Livro.objects.filter(isbn=isbn)
     if livro_atual is not None:
         duplicados = duplicados.exclude(pk=livro_atual.pk)
     if duplicados.exists():
-        return None, JsonResponse({"erro": "Já existe um livro com esse isbn"}, status=400)
+        return None, JsonResponse({"erro": "Já existe um livro com esse ISBN"}, status=400)
 
     return {
         "titulo": dados["titulo"],
