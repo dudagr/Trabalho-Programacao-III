@@ -32,6 +32,20 @@ def main(page: ft.Page):
             resp = requests.get(URL, params={"busca": termo}, timeout=10)
             resp.raise_for_status()
             data = resp.json()
+        except requests.exceptions.ConnectionError:
+            resultado_area.controls.clear()
+            resultado_area.controls.append(
+                ft.Text("Não foi possível conectar ao servidor. Verifique se a API está ligada.", color="red")
+            )
+            page.update()
+            return
+        except requests.exceptions.Timeout:
+            resultado_area.controls.clear()
+            resultado_area.controls.append(
+                ft.Text("O servidor demorou demais para responder.", color="red")
+            )
+            page.update()
+            return
         except Exception as ex:
             resultado_area.controls.clear()
             resultado_area.controls.append(
@@ -117,6 +131,14 @@ def main(page: ft.Page):
                     erro_text.value = f"Erro {resp.status_code}: {resp.text[:300]}"
                     page.update()
                     return
+            except requests.exceptions.ConnectionError:
+                erro_text.value = "Não foi possível conectar ao servidor. Verifique se a API está ligada."
+                page.update()
+                return
+            except requests.exceptions.Timeout:
+                erro_text.value = "O servidor demorou demais para responder."
+                page.update()
+                return
             except Exception as ex:
                 erro_text.value = f"Erro ao salvar: {ex}"
                 page.update()
@@ -172,6 +194,12 @@ def main(page: ft.Page):
                 resp.raise_for_status()
                 page.pop_dialog()
                 buscar(None)
+            except requests.exceptions.ConnectionError:
+                erro_text.value = "Não foi possível conectar ao servidor. Verifique se a API está ligada."
+                page.update()
+            except requests.exceptions.Timeout:
+                erro_text.value = "O servidor demorou demais para responder."
+                page.update()
             except Exception as ex:
                 erro_text.value = f"Erro ao excluir: {ex}"
                 page.update()
