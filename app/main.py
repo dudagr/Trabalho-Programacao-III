@@ -133,6 +133,11 @@ def main(page: ft.Page):
                     erro_text.value = resp.json().get("erro", "Dados inválidos.")
                     page.update()
                     return
+                if resp.status_code == 404:
+                    erro_text.value = "Este livro não existe mais. A lista foi atualizada."
+                    page.update()
+                    buscar(None)
+                    return
                 if not resp.ok:
                     erro_text.value = f"Erro {resp.status_code}"
                     page.update()
@@ -196,6 +201,11 @@ def main(page: ft.Page):
         def confirmar(e):
             try:
                 resp = requests.delete(f"{URL}{livro.get('id')}/", timeout=10)
+                if resp.status_code == 404:
+                    erro_text.value = "Este livro não existe mais. A lista foi atualizada."
+                    page.update()
+                    buscar(None)
+                    return
                 resp.raise_for_status()
                 page.pop_dialog()
                 buscar(None)
