@@ -15,21 +15,14 @@ def main(page: ft.Page):
 
     def buscar (e):
         termo = campo_busca.value.strip()
-
-        if not termo:
-            resultado_area.controls.clear()
-            resultado_area.controls.append(
-                ft.Text("Digite o título ou uma parte do título para pesquisar.", italic=True, color="grey")
-            )
-            page.update()
-            return
         
         resultado_area.controls.clear()
         resultado_area.controls.append(ft.ProgressRing())
         page.update()
 
         try:
-            resp = requests.get(URL, params={"busca": termo}, timeout=10)
+            params = {"busca": termo} if termo else {}
+            resp = requests.get(URL, params=params, timeout=10)
             resp.raise_for_status()
             data = resp.json()
         except requests.exceptions.ConnectionError:
@@ -157,8 +150,6 @@ def main(page: ft.Page):
 
             page.pop_dialog()
 
-            if not campo_busca.value.strip():
-                campo_busca.value = titulo
             buscar(None)
 
         modal_formulario = ft.AlertDialog(
